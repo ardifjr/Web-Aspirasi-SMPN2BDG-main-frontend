@@ -221,7 +221,7 @@ export default function AdminDashboard() {
         {error && <div className="ad-error">{error}</div>}
         {loading && <p className="ad-empty">Memuat...</p>}
 
-        {!loading && (
+        {!loading && <p>Jumlah data: {rows.length}</p> && (
           <div className="ad-list">
             {rows.map((r) => (
               <div key={r.id} className={`ad-card ${r.prioritas === 'mendesak' ? 'mendesak' : ''}`}>
