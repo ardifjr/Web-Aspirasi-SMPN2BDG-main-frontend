@@ -221,17 +221,23 @@ export default function AdminDashboard() {
         {error && <div className="ad-error">{error}</div>}
         {loading && <p className="ad-empty">Memuat...</p>}
 
-        {!loading && <p>Jumlah data: {rows.length}</p> && (
+       {!loading && <p>Jumlah data: {rows.length}</p>}
+
+        {!loading && (
           <div className="ad-list">
             {rows.map((r) => (
               <div key={r.id} className={`ad-card ${r.prioritas === 'mendesak' ? 'mendesak' : ''}`}>
                 <div className="ad-top">
                   <span className="ad-id">ASP-{String(r.id).padStart(4, '0')}</span>
                   {r.terlambat ? <span className="ad-tag telat">Terlambat</span> : null}
-                  <span className={`ad-tag ${r.prioritas}`}>{LABEL[r.prioritas] || r.prioritas}</span>
+                  <span className={`ad-tag ${r.prioritas}`}>
+                    {LABEL[r.prioritas] || r.prioritas}
+                  </span>
                 </div>
 
-                <p className="ad-judul">{pimpinan ? <span className="muted">{r.judul}</span> : r.judul}</p>
+                <p className="ad-judul">
+                  {pimpinan ? <span className="muted">{r.judul}</span> : r.judul}
+                </p>
 
                 <div className="ad-foot">
                   <span className="ad-meta">
@@ -239,7 +245,11 @@ export default function AdminDashboard() {
                     {lihatSemua ? ` · kelas ${r.kelas}` : ''}
                   </span>
                   {!pimpinan && (
-                    <button type="button" className="ad-open" onClick={() => nav(`/admin/aspirasi/${r.id}`)}>
+                    <button
+                      type="button"
+                      className="ad-open"
+                      onClick={() => nav(`/admin/aspirasi/${r.id}`)}
+                    >
                       {r.status === 'diproses' ? 'Buka & Balas' : 'Buka'}
                     </button>
                   )}
