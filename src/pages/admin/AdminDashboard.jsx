@@ -130,6 +130,17 @@ const css = `
   color: #eceee8 !important;
   background: #1b231f !important;
 }
+.ad-list {
+  display: grid !important;
+  min-height: 100px !important;
+  height: auto !important;
+  overflow: visible !important;
+}
+
+.ad-card {
+  display: block !important;
+  min-height: 80px !important;
+}
 `;
 
 const FILTER = [
