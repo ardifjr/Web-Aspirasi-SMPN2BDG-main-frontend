@@ -146,7 +146,13 @@ export default function AdminDashboard() {
       api.aspirasi({ kelas: k, status: '', prioritas, terlambat: terlambat ? '1' : '' }),
       api.statistik({ kelas: k }),
     ])
-      .then(([daftar, s]) => { setRows(daftar); setStat(s); })
+      .then(([daftar, s]) => {
+        console.log('DATA ASPIRASI:', daftar);
+        console.log('DATA STATISTIK:', s);
+        setRows(daftar);
+        setStat(s);
+      })
+ 
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, [kelas, prioritas, terlambat]);
