@@ -114,6 +114,22 @@ const css = `
   font-size: 0.85rem;
   margin-bottom: 12px;
 }
+.ad-list {
+  display: grid !important;
+  gap: 12px !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+.ad-card {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  height: auto !important;
+  min-height: 80px !important;
+  color: #eceee8 !important;
+  background: #1b231f !important;
+}
 `;
 
 const FILTER = [
