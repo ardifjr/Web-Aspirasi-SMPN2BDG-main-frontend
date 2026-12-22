@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { api } from '../api';
 
 const css = `
 .lt {
@@ -58,7 +59,6 @@ const css = `
   border-radius: 999px;
   border: 1px solid transparent;
 }
-.lt-badge.urg { background: #fdeccd; color: #8a5a00; border-color: #f0cf8f; }
 .lt-badge.kat { background: #dcebe0; color: var(--hm-green); border-color: #b9d4c0; }
 
 .lt-card h3 { margin: 0 0 12px; font-size: 0.95rem; font-weight: 700; color: var(--ink); }
@@ -108,58 +108,55 @@ const css = `
   line-height: 1.55;
   margin-bottom: 14px;
 }
-.lt-empty { color: var(--muted); font-size: 0.85rem; margin-bottom: 14px; }
-.lt-reply-label { display: block; font-size: 0.72rem; color: var(--muted); margin-bottom: 6px; }
-.lt-reply {
+.lt-meta {
   display: flex;
+  justify-content: space-between;
   gap: 8px;
+  margin-bottom: 6px;
+  font-size: 0.7rem;
+  opacity: 0.85;
 }
-.lt-reply input {
-  flex: 1;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 12px;
-  font-size: 0.85rem;
-}
-.lt-send {
-  flex: none;
-  background: var(--hm-green);
-  color: #fff;
-  border: 0;
-  border-radius: 10px;
-  padding: 0 16px;
-  font: inherit;
-  font-weight: 700;
-  font-size: 0.85rem;
-  cursor: pointer;
-}
+.lt-isi { white-space: pre-wrap; }
+.lt-empty { color: var(--muted); font-size: 0.85rem; margin-bottom: 14px; }
+.lt-error { color: #b3261e; font-size: 0.85rem; margin: 16px 0; }
 `;
 
-const STATUS = ['Terkirim', 'Dibaca Guru BK', 'Sedang diproses', 'Selesai'];
+// Status asli dari database: 'diproses' | 'diterima'
+const STATUS = ['Terkirim', 'Diproses', 'Aspirasi Diterima'];
+const indexStatus = (s) => (s === 'diterima' ? 2 : 1);
+
+const fmtTanggal = (t) =>
+  new Date(t).toLocaleString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 
 export default function LacakTiket() {
   const { kode } = useParams();
   const navigate = useNavigate();
 
-  // Data dummy (sementara) - nanti sambungkan ke API
-  const [tiket] = useState({
-    kode: kode || 'ASP-XXXX-XXXX',
-    urgensi: 'Tinggi',
-    kategori: 'Perundungan',
-    statusIndex: 2, // 0 = Terkirim ... 3 = Selesai
-    balasan:
-      'Terima kasih sudah berani bercerita. Kami sedang menindaklanjuti dan akan menghubungi wali kelas.',
-  });
+  const [tiket, setTiket] = useState(null);
+  const [error, setError] = useState('');
 
-  const [balas, setBalas] = useState('');
-
-  const kirimBalasan = (e) => {
-    e.preventDefault();
-    if (!balas.trim()) return;
-    // TODO: kirim ke API
-    setBalas('');
-  };
+  useEffect(() => {
+    let batal = false;
+    setTiket(null);
+    setError('');
+    api
+      .cekKode(kode || '')
+      .then((data) => {
+        if (!batal) setTiket(data);
+      })
+      .catch((e) => {
+        if (!batal) setError(e.message);
+      });
+    return () => {
+      batal = true;
+    };
+  }, [kode]);
 
   return (
     <>
@@ -176,50 +173,53 @@ export default function LacakTiket() {
           <span />
         </div>
 
-        <div className="lt-card">
-          <p className="lt-label">Kode tiket</p>
-          <p className="lt-code">{tiket.kode}</p>
-          <div className="lt-badges">
-            <span className="lt-badge urg">urgensi : {tiket.urgensi}</span>
-            <span className="lt-badge kat">{tiket.kategori}</span>
-          </div>
-        </div>
+        {error && <p className="lt-error">{error}</p>}
+        {!error && !tiket && <p className="lt-empty">Memuat...</p>}
 
-        <div className="lt-card">
-          <h3>Status</h3>
-          <ul className="lt-steps">
-            {STATUS.map((s, i) => (
-              <li
-                key={s}
-                className={`lt-step ${i > tiket.statusIndex ? 'todo' : ''} ${i === tiket.statusIndex ? 'now' : ''}`}
-              >
-                <span className="lt-dot" />
-                {s}
-              </li>
-            ))}
-          </ul>
-        </div>
+        {tiket && (
+          <>
+            <div className="lt-card">
+              <p className="lt-label">Kode tiket</p>
+              <p className="lt-code">{tiket.kode_tiket}</p>
+              <div className="lt-badges">
+                <span className="lt-badge kat">{tiket.kategori}</span>
+              </div>
+            </div>
 
-        <h3 className="lt-section">Balasan Guru BK</h3>
-        {tiket.balasan ? (
-          <div className="lt-bubble">{tiket.balasan}</div>
-        ) : (
-          <p className="lt-empty">Belum ada balasan.</p>
+            <div className="lt-card">
+              <h3>Status</h3>
+              <ul className="lt-steps">
+                {STATUS.map((s, i) => {
+                  const now = indexStatus(tiket.status);
+                  return (
+                    <li
+                      key={s}
+                      className={`lt-step ${i > now ? 'todo' : ''} ${i === now ? 'now' : ''}`}
+                    >
+                      <span className="lt-dot" />
+                      {s}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            <h3 className="lt-section">Balasan Guru BK</h3>
+            {tiket.balasan?.length ? (
+              tiket.balasan.map((b, i) => (
+                <div className="lt-bubble" key={i}>
+                  <div className="lt-meta">
+                    <span>{b.guru}</span>
+                    <span>{fmtTanggal(b.created_at)}</span>
+                  </div>
+                  <div className="lt-isi">{b.isi}</div>
+                </div>
+              ))
+            ) : (
+              <p className="lt-empty">Belum ada balasan.</p>
+            )}
+          </>
         )}
-
-        <form onSubmit={kirimBalasan}>
-          <label className="lt-reply-label" htmlFor="balas">Dibalas hari ini</label>
-          <div className="lt-reply">
-            <input
-              id="balas"
-              type="text"
-              placeholder="Tulis balasan..."
-              value={balas}
-              onChange={(e) => setBalas(e.target.value)}
-            />
-            <button className="lt-send">Kirim</button>
-          </div>
-        </form>
       </section>
     </>
   );
